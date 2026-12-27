@@ -73,6 +73,9 @@ class UserInteraction(Generic[T]):
 
                 if event_type.split('.', maxsplit=1)[0] == 'contextmenu' and (context_menu := _anchored_menu(element, context=True)):
                     context_menu.open()
+                if element.is_ignoring_events and \
+                        not element._handles_event_while_ignoring(event_type):  # pylint: disable=protected-access
+                    continue  # like `Client.handle_event`
                 self._dispatch_event(element, event_type, args)
         return self
 
@@ -124,10 +127,11 @@ class UserInteraction(Generic[T]):
                     if target_value is not _NOT_FOUND:
                         # User clicked on a valid option: update the value and close the popup
                         if element.multiple:
-                            if target_value in element.value:
-                                element.value = [v for v in element.value if v != target_value]
+                            value = element.value or []
+                            if target_value in value:
+                                element.value = [v for v in value if v != target_value]
                             else:
-                                element.value = [*element.value, target_value]
+                                element.value = [*value, target_value]
                         else:
                             element.value = target_value
                             element._is_showing_popup = False  # pylint: disable=protected-access
