@@ -76,6 +76,16 @@ async def test_clicking_disabled_button(user: User) -> None:
     await user.should_not_see('Button clicked')
 
 
+async def test_triggering_event_on_disabled_element(user: User) -> None:
+    @ui.page('/')
+    def page():
+        ui.input('Name').on('keydown.enter', lambda: ui.notify('Submitted')).disable()
+
+    await user.open('/')
+    user.find(ui.input).trigger('keydown.enter')
+    await user.should_not_see('Submitted')
+
+
 async def test_assertion_raised_when_no_nicegui_page_is_returned(user: User) -> None:
     @app.get('/plain')
     def index() -> PlainTextResponse:
@@ -1152,6 +1162,23 @@ async def test_clearing_multiple_selection(user: User) -> None:
     user.find(ui.select).click()
     user.find('C').click()
     await user.should_see("Changed: ['C']")
+
+
+async def test_multiple_selection_without_value(user: User) -> None:
+    @ui.page('/')
+    def page():
+        select = ui.select(['A', 'B'], multiple=True, value=['A'], on_change=lambda e: ui.notify(f'Changed: {e.value}'))
+        ui.button('Reset', on_click=lambda: select.set_value(None))
+
+    await user.open('/')
+    await user.should_see('A')
+
+    user.find('Reset').click()
+    await user.should_not_see('A')
+
+    user.find(ui.select).click()
+    user.find('B').click()
+    await user.should_see("Changed: ['B']")
 
 
 async def test_drawer(user: User):

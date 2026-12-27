@@ -485,6 +485,16 @@ def test_colon_column_is_not_evaluated(screen: Screen, source: str):
     assert screen.selenium.title != '42'
 
 
+@pytest.mark.parametrize('theme, expected', [(None, 'balham'), ('material', 'material')])
+async def test_theme_argument_overrides_options(user: User, theme: str | None, expected: str):
+    @ui.page('/')
+    def page():
+        grid = ui.aggrid({'theme': 'balham', 'columnDefs': [], 'rowData': []}, theme=theme)
+        assert grid.theme == expected
+
+    await user.open('/')
+
+
 @pytest.mark.parametrize('args,auto_size_strategy_expected', [
     ({'options': {'columnDefs': [{'field': 'a'}]}}, True),
     ({'options': {'columnDefs': [{'field': 'a'}], 'defaultColDef': {'flex': 1}}}, False),
